@@ -2,10 +2,10 @@ import 'package:admin9_app_flutter/features/examples/presentation/widgets/playgr
 import 'package:admin9_app_flutter/features/examples/presentation/widgets/playground_catalog_tile.dart';
 import 'package:admin9_app_flutter/features/examples/presentation/widgets/playground_preview.dart';
 import 'package:admin9_app_flutter/theme/theme.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets(

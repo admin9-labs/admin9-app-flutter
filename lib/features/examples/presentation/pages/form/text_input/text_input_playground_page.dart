@@ -26,6 +26,7 @@ class _TextInputPlaygroundPageState extends State<TextInputPlaygroundPage> {
   final _passwordController = TextEditingController();
   final _bioController = TextEditingController();
   final _requiredController = TextEditingController();
+  final _otpController = _OtpController();
   final _otpFocusNode = FocusNode(debugLabel: 'text-input-playground-otp');
   String _size = 'md';
   bool _enabled = true;
@@ -62,6 +63,7 @@ class _TextInputPlaygroundPageState extends State<TextInputPlaygroundPage> {
     _emailController.clear();
     _passwordController.clear();
     _bioController.clear();
+    _otpController.clear();
     _size = 'md';
     _enabled = true;
     _clearable = true;
@@ -80,6 +82,7 @@ class _TextInputPlaygroundPageState extends State<TextInputPlaygroundPage> {
     _passwordController.dispose();
     _bioController.dispose();
     _requiredController.dispose();
+    _otpController.dispose();
     _otpFocusNode.dispose();
     super.dispose();
   }
@@ -201,20 +204,9 @@ class _TextInputPlaygroundPageState extends State<TextInputPlaygroundPage> {
                 ),
                 Semantics(
                   container: true,
-                  label: 'examples.forms.playgrounds.text_input.otp_label'.tr(),
                   child: FOtpField(
                     key: ValueKey('text-otp-$_resetGeneration'),
-                    control: const .managed(
-                      children: [
-                        FOtpItem(),
-                        FOtpItem(),
-                        FOtpItem(),
-                        FOtpDivider(),
-                        FOtpItem(),
-                        FOtpItem(),
-                        FOtpItem(),
-                      ],
-                    ),
+                    control: .managed(controller: _otpController),
                     enabled: _enabled,
                     focusNode: _otpFocusNode,
                     label: Text(
@@ -320,4 +312,54 @@ class _TextInputPlaygroundPageState extends State<TextInputPlaygroundPage> {
       ],
     ),
   );
+}
+
+class _OtpDigit extends ExcludeSemantics with FOtpItemMixin {
+  const _OtpDigit() : super(child: const FOtpItem());
+}
+
+class _OtpController extends FOtpController {
+  _OtpController()
+    : super(
+        children: const [
+          _OtpDigit(),
+          _OtpDigit(),
+          _OtpDigit(),
+          FOtpDivider(),
+          _OtpDigit(),
+          _OtpDigit(),
+          _OtpDigit(),
+        ],
+      );
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    required bool withComposing,
+    TextStyle? style,
+  }) {
+    final slots = super.buildTextSpan(
+      context: context,
+      withComposing: withComposing,
+      style: style,
+    );
+    return _OtpSpan(text, slots);
+  }
+}
+
+// RenderEditable reads its accessible value from the span. The seven visual
+// slots would otherwise contribute seven object-replacement characters.
+class _OtpSpan extends TextSpan {
+  _OtpSpan(this.code, TextSpan slots) : super(children: [slots]);
+
+  final String code;
+
+  @override
+  void computeSemanticsInformation(
+    List<InlineSpanSemanticsInformation> collector, {
+    Locale? inheritedLocale,
+    bool inheritedSpellOut = false,
+  }) {
+    collector.add(InlineSpanSemanticsInformation(code));
+  }
 }
