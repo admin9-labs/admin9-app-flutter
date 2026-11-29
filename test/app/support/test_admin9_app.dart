@@ -11,6 +11,7 @@ import 'package:admin9_app_flutter/app/appearance/app_appearance_repository.dart
 import 'package:admin9_app_flutter/app/startup/startup_preferences.dart';
 import 'package:admin9_app_flutter/app/startup/startup_preferences_repository.dart';
 import 'package:admin9_app_flutter/app/startup/startup_provider.dart';
+import 'package:admin9_app_flutter/features/authentication/domain/authentication_gateway.dart';
 import 'package:admin9_app_flutter/features/authentication/presentation/providers/authentication_provider.dart';
 import 'package:admin9_app_flutter/features/media/data/services/media_audio_controller.dart';
 import 'package:admin9_app_flutter/features/media/presentation/providers/media_audio_provider.dart';
@@ -28,6 +29,8 @@ Future<void> pumpTestAdmin9App(
   WidgetTester tester, {
   AppAppearanceRepository? repository,
   StartupPreferencesRepository? startupRepository,
+  AuthenticationGateway authenticationGateway =
+      const TestAuthenticationGateway(),
   StartupAdRepository? startupAdRepository,
   PageConfiguration? pageConfiguration,
   Object? configurationError,
@@ -78,7 +81,7 @@ Future<void> pumpTestAdmin9App(
             startupAdRepository ?? const DisabledStartupAdRepository(),
           ),
           authenticationGatewayProvider.overrideWithValue(
-            const TestAuthenticationGateway(),
+            authenticationGateway,
           ),
           if (mediaAudioControllerLoader != null)
             mediaAudioControllerProvider.overrideWith(
@@ -99,6 +102,7 @@ final class FakeCompletedStartupRepository
           preferences ??
           StartupPreferences(
             privacyConsent: PrivacyConsentRecord(
+              policyId: currentPrivacyPolicyId,
               policyVersion: currentPrivacyPolicyVersion,
               acceptedAt: DateTime.utc(2026, 9, 1),
             ),

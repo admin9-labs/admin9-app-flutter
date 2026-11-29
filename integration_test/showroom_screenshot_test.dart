@@ -101,6 +101,7 @@ final class _CompletedStartupRepository
     implements StartupPreferencesRepository {
   StartupPreferences value = StartupPreferences(
     privacyConsent: PrivacyConsentRecord(
+      policyId: currentPrivacyPolicyId,
       policyVersion: currentPrivacyPolicyVersion,
       acceptedAt: DateTime.utc(2026, 9, 1),
     ),

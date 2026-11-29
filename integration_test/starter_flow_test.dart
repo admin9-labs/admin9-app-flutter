@@ -43,6 +43,7 @@ void main() {
     await startupRepository.save(
       StartupPreferences(
         privacyConsent: PrivacyConsentRecord(
+          policyId: currentPrivacyPolicyId,
           policyVersion: currentPrivacyPolicyVersion,
           acceptedAt: DateTime.utc(2026, 9, 1),
         ),

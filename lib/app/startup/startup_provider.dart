@@ -12,7 +12,6 @@ import 'startup_preferences_repository.dart';
 import 'startup_preferences_service.dart';
 import 'startup_state.dart';
 
-const currentPrivacyPolicyVersion = 1;
 const currentOnboardingVersion = 1;
 
 final startupPreferencesServiceProvider = Provider<StartupPreferencesService>(
@@ -64,20 +63,17 @@ final class StartupCoordinator extends Notifier<StartupState> {
       pendingDestination: pendingDestination,
     );
 
+    var preferences = const StartupPreferences();
     var preferencesFailed = false;
     try {
-      _preferences = await ref
-          .read(startupPreferencesRepositoryProvider)
-          .load();
+      preferences = await ref.read(startupPreferencesRepositoryProvider).load();
     } on Object {
-      _preferences = const StartupPreferences();
       preferencesFailed = true;
     }
     if (generation != _generation) return;
+    _preferences = preferences;
 
-    final consented =
-        _preferences.privacyConsent?.policyVersion ==
-        currentPrivacyPolicyVersion;
+    final consented = _preferences.privacyConsent?.isCurrent == true;
     if (!consented) {
       state = StartupState(
         phase: StartupPhase.privacy,
@@ -143,6 +139,7 @@ final class StartupCoordinator extends Notifier<StartupState> {
 
   Future<void> acceptPrivacy() async {
     final record = PrivacyConsentRecord(
+      policyId: currentPrivacyPolicyId,
       policyVersion: currentPrivacyPolicyVersion,
       acceptedAt: DateTime.now().toUtc(),
     );
@@ -312,8 +309,7 @@ final class StartupCoordinator extends Notifier<StartupState> {
   Future<void> refreshCampaign() async {
     if (state.accessMode != AccessMode.full ||
         state.phase != StartupPhase.ready ||
-        _preferences.privacyConsent?.policyVersion !=
-            currentPrivacyPolicyVersion ||
+        _preferences.privacyConsent?.isCurrent != true ||
         _refreshing) {
       return;
     }
@@ -337,8 +333,7 @@ final class StartupCoordinator extends Notifier<StartupState> {
     StartupMetricName name, {
     Map<String, Object> fields = const {},
   }) {
-    if (_preferences.privacyConsent?.policyVersion !=
-        currentPrivacyPolicyVersion) {
+    if (_preferences.privacyConsent?.isCurrent != true) {
       return;
     }
     unawaited(

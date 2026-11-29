@@ -586,6 +586,7 @@ final class _DeviceFixture {
           ? const StartupPreferences()
           : StartupPreferences(
               privacyConsent: PrivacyConsentRecord(
+                policyId: currentPrivacyPolicyId,
                 policyVersion: currentPrivacyPolicyVersion,
                 acceptedAt: now,
               ),

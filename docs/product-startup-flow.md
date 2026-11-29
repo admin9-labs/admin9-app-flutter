@@ -43,16 +43,30 @@ notification provider, or share-intent provider, so those integrations remain
 
 ## Persistence And Privacy
 
-SharedPreferences stores only versioned consent, onboarding completion/skip,
-and local frequency timestamps. A legacy consent Boolean without policy version,
-operator identity, and policy-text equivalence is not valid consent. Credentials,
-refresh tokens, encryption keys, advertising identifiers, stable install IDs,
+The startup preferences store the scoped policy ID, policy revision and UTC
+acceptance time, alongside onboarding and frequency records. The Starter's
+second revision discloses requests to the external media hosts listed in
+[Media Scenario Sources](media-sources.md). An earlier unscoped record, a
+different policy or revision, or a malformed record takes the user to privacy
+review. Until the user chooses, their existing session stays in storage.
+Entering full mode after successful consent persistence allows session
+restoration. Choosing limited browsing or failing to save acceptance clears
+the session on entry to limited mode.
+
+For a derived App to migrate an older record and retain its original acceptance
+time, the release record must establish the same operator, policy and equivalent
+disclosed processing, including recipients. An App version alone cannot
+establish which disclosure was shown. Assign a distinct policy ID when the
+operator or policy changes and increment the revision for material changes.
+The Starter requests fresh consent for the newly disclosed third-party requests.
+
+Credentials, refresh tokens, encryption keys, advertising identifiers, stable install IDs,
 location, contacts, photo-library inventories, clipboard content, and device
 fingerprints do not belong in this store or startup requests.
 
 Limited browsing permits bundled legal documents, anonymous first-party public
-content, appearance/accessibility preferences, and necessary content cache. A
-public request may carry only platform, App version, distribution channel, and
+content, bundled media, appearance/accessibility preferences, and necessary
+content cache. A first-party public request may carry only platform, App version, distribution channel, and
 language. Server IP/time access logs need a documented purpose, access policy,
 retention period, and deletion process. Camera, photos, location, and notification
 permissions are requested only when the user starts the corresponding feature.
