@@ -9,11 +9,13 @@ import 'package:admin9_app_flutter/features/examples/presentation/pages/form/tex
 import 'package:admin9_app_flutter/features/examples/presentation/pages/form/value_controls/value_controls_playground_page.dart';
 import 'package:admin9_app_flutter/theme/theme.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../app/support/test_admin9_app.dart';
 
 late Map<String, dynamic> _translations;
 
@@ -112,7 +114,21 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    await _pumpPage(tester, const TextInputPlaygroundPage());
+    await pumpTestAdmin9App(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FBottomNavigationBar),
+        matching: find.text('组件'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('表单'));
+    await tester.pumpAndSettle();
+    final entry = find.text('资料表单实验台');
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextInputPlaygroundPage), findsOneWidget);
 
     final standard = _editableWithin(const ValueKey('text-preview-field'));
     await tester.ensureVisible(standard);
@@ -193,6 +209,19 @@ void main() {
     await tester.pump();
     expect(tester.widget<EditableText>(otpInput).focusNode.hasFocus, isTrue);
     expect(find.semantics.byLabel('验证码'), findsWidgets);
+    await tester.pumpAndSettle();
+    final otpField = find.semantics.byLabel('验证码');
+    expect(otpField, findsOneWidget);
+    expect(otpField.evaluate().single.flagsCollection.isTextField, isTrue);
+    expect(otpField.evaluate().single.value, '123456');
+    tester.semantics.setText(otpField, '42');
+    await tester.pump();
+    expect(tester.widget<EditableText>(otpInput).controller.text, '42');
+    expect(otpField.evaluate().single.value, '42');
+
+    tester.semantics.setText(otpField, '654321');
+    await tester.pump();
+    expect(otpField.evaluate().single.value, '654321');
 
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
@@ -232,6 +261,9 @@ void main() {
       isTrue,
     );
     expect(tester.widget<EditableText>(required).controller.text, isEmpty);
+    await tester.ensureVisible(otpInput);
+    await tester.pumpAndSettle();
+    expect(otpField.evaluate().single.value, isEmpty);
     semantics.dispose();
   });
 
@@ -668,6 +700,7 @@ class _LocalizedApp extends StatelessWidget {
     supportedLocales: context.supportedLocales,
     localizationsDelegates: [
       ...context.localizationDelegates,
+      ...GlobalMaterialLocalizations.delegates,
       FLocalizations.delegate,
     ],
     home: Builder(

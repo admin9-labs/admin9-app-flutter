@@ -6,10 +6,10 @@ import 'package:admin9_app_flutter/features/examples/presentation/pages/foundati
 import 'package:admin9_app_flutter/features/examples/presentation/pages/reference/icons/icons_page.dart';
 import 'package:admin9_app_flutter/theme/theme.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 late Map<String, dynamic> _translations;
@@ -445,6 +445,7 @@ class _TestHost extends StatelessWidget {
     supportedLocales: context.supportedLocales,
     localizationsDelegates: [
       ...context.localizationDelegates,
+      ...GlobalMaterialLocalizations.delegates,
       FLocalizations.delegate,
     ],
     home: MediaQuery(
