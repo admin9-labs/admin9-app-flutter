@@ -1,7 +1,7 @@
 # Forui 0.27.3 Upgrade Evidence
 
 The Starter resolves Forui 0.27.3 and Forui CLI 0.27.0 in its committed lockfile.
-Flutter 3.47.2 / Dart 3.13.2 remain unchanged. admin9_ui declares ^0.27.3.
+The Forui upgrade was verified with Flutter 3.47.2 and Dart 3.13.2. admin9_ui declares ^0.27.3.
 
 The checked-in documentation snapshot remains the historically captured 0.26.0
 snapshot. Its source provenance is not relabeled. The catalogue continues to

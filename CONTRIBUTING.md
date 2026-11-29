@@ -34,7 +34,7 @@ tests, and tools do not.
 
 ## Workflow
 
-Use Flutter 3.47.2 and Dart 3.13.2. Commit dependency and generated route
+Use Flutter 3.47.9 and Dart 3.13.7. Commit dependency and generated route
 changes when the contribution requires them, but do not regenerate unrelated
 sources. Before opening a change, run:
 

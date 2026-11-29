@@ -2,7 +2,7 @@
 
 Forui-based Flutter components maintained independently of application business code.
 This local pilot contains carousel, grid, feed-card, announcement and banner
-families. It is not published. Flutter 3.47.2 / Dart 3.13.2 and Forui ^0.27.3 are required.
+families. It is not published. Flutter 3.47.9 / Dart 3.13.7 and Forui ^0.27.3 are required.
 
 ## Public Widget Inventory
 

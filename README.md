@@ -17,7 +17,7 @@ binary, screenshot, or UI evidence ZIP is distributed with the release.
 
 ## Included
 
-- Flutter 3.47.2 and Dart 3.13.2.
+- Flutter 3.47.9 and Dart 3.13.7.
 - Forui 0.27.3 as the visible UI design system and base component source.
 - Four persistent destinations: Home, Components, Media, and Settings.
 - AutoRoute typed routes with independent nested Tab stacks.
@@ -60,7 +60,7 @@ lives in [Media Scenario Sources](docs/media-sources.md).
 
 ## Getting Started
 
-Install Flutter 3.47.2, then resolve the committed dependency graph and run the
+Install Flutter 3.47.9, then resolve the committed dependency graph and run the
 application:
 
 ```bash
