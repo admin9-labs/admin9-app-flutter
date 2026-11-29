@@ -63,10 +63,10 @@ final class StartupState {
   });
 
   const StartupState.initializing({
+    this.accessMode = AccessMode.limited,
     this.launchReason = LaunchReason.icon,
     this.pendingDestination,
   }) : phase = StartupPhase.initializing,
-       accessMode = AccessMode.limited,
        campaign = null,
        persistenceWarning = false;
 

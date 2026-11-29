@@ -7,8 +7,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 
+import '../../../../app/routing/app_router.gr.dart';
+import '../../../../app/startup/startup_provider.dart';
+import '../../../../shared/ui/error_state_view.dart';
+import '../../../../shared/ui/loading_state_view.dart';
 import '../../../../shared/ui/responsive_page_body.dart';
-import '../../data/services/media_audio_handler.dart';
+import '../../data/models/media_scenario.dart';
+import '../../data/services/media_audio_controller.dart';
 import '../providers/media_audio_provider.dart';
 import '../providers/media_scenario_provider.dart';
 
@@ -23,102 +28,184 @@ class AudioPage extends ConsumerStatefulWidget {
 }
 
 class _AudioPageState extends ConsumerState<AudioPage> {
+  (MediaAudioController, MediaCatalog, String)? _connection;
   Object? _loadError;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-  }
-
-  Future<void> _load() async {
-    try {
-      final catalog = ref.read(mediaScenarioRepositoryProvider).load();
-      await ref
-          .read(mediaAudioHandlerProvider)
-          .load(catalog.audio, initialId: widget.scenarioId);
-    } on Object catch (error) {
-      if (mounted) setState(() => _loadError = error);
-    }
-  }
+  bool _loading = true;
+  bool _loadInProgress = false;
+  int _loadGeneration = 0;
 
   @override
   Widget build(BuildContext context) {
-    final handler = ref.watch(mediaAudioHandlerProvider);
+    final catalog = ref.watch(mediaScenarioCatalogProvider);
+    final completeCatalog = ref.watch(mediaScenarioRepositoryProvider).load();
+    final scenario = catalog.audioById(widget.scenarioId);
+    final consentRequired =
+        scenario == null &&
+        completeCatalog.audioById(widget.scenarioId)?.access ==
+            MediaScenarioAccess.full;
+    if (scenario == null && _connection != null) {
+      _connection = null;
+      _loadGeneration++;
+    }
+    final child = scenario == null
+        ? ResponsivePageBody(
+            children: [
+              ErrorStateView(
+                title: context.tr(
+                  consentRequired
+                      ? 'media.consent_required_title'
+                      : 'media.scenario_unavailable_title',
+                ),
+                message: context.tr(
+                  consentRequired
+                      ? 'media.consent_required_message'
+                      : 'media.scenario_unavailable_message',
+                ),
+                retryLabel: context.tr('home.enable_full'),
+                onRetry: consentRequired ? _reviewPrivacy : null,
+              ),
+            ],
+          )
+        : _audio(context, catalog);
     return FScaffold(
       childPad: false,
       header: FHeader.nested(
         title: Text(context.tr('media.audio.title')),
         prefixes: [FHeaderAction.back(onPress: context.maybePop)],
       ),
-      child: ResponsivePageBody(
-        children: [
-          if (_loadError != null)
-            Column(
-              spacing: 12,
-              children: [
-                Text(context.tr('media.audio.load_failed')),
-                FButton(
-                  onPress: _load,
-                  child: Text(context.tr('common.retry')),
-                ),
-              ],
-            )
-          else
-            StreamBuilder<PlaybackState>(
-              stream: handler.playbackState,
-              initialData: handler.playbackState.value,
-              builder: (context, playbackSnapshot) => StreamBuilder<MediaItem?>(
-                stream: handler.mediaItem,
-                initialData: handler.mediaItem.value,
-                builder: (context, itemSnapshot) => _player(
-                  context,
-                  handler,
-                  playbackSnapshot.data!,
-                  itemSnapshot.data,
-                ),
-              ),
-            ),
-          Text(
-            context.tr('media.audio.queue'),
-            style: FTheme.of(context).typography.body.lg,
-          ),
-          StreamBuilder<List<MediaItem>>(
-            stream: handler.queue,
-            initialData: handler.queue.value,
-            builder: (context, snapshot) => FItemGroup(
-              divider: .indented,
-              children: [
-                for (var index = 0; index < snapshot.data!.length; index++)
-                  FItem(
-                    key: ValueKey('audio-queue-$index'),
-                    prefix: Icon(
-                      handler.isLive(snapshot.data![index])
-                          ? FLucideIcons.radio
-                          : FLucideIcons.music,
-                    ),
-                    title: Text(snapshot.data![index].title),
-                    subtitle: Text(snapshot.data![index].artist ?? ''),
-                    suffix:
-                        handler.mediaItem.value?.id == snapshot.data![index].id
-                        ? const Icon(FLucideIcons.volume2)
-                        : const Icon(FLucideIcons.chevronRight),
-                    onPress: () async {
-                      await handler.skipToQueueItem(index);
-                      await handler.play();
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      child: child,
     );
+  }
+
+  Widget _audio(BuildContext context, MediaCatalog catalog) {
+    final controller = ref.watch(mediaAudioControllerProvider);
+    return controller.when(
+      data: (controller) {
+        _connect(controller, catalog);
+        return ResponsivePageBody(children: _content(context, controller));
+      },
+      error: (error, stackTrace) => ErrorStateView(
+        title: context.tr('common.error_title'),
+        message: context.tr('media.audio.service_unavailable'),
+      ),
+      loading: () => LoadingStateView(label: context.tr('common.loading')),
+    );
+  }
+
+  void _connect(MediaAudioController controller, MediaCatalog catalog) {
+    final connection = (controller, catalog, widget.scenarioId);
+    if (_connection == connection) return;
+    _connection = connection;
+    _loading = true;
+    _loadInProgress = false;
+    _loadError = null;
+    final generation = ++_loadGeneration;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && generation == _loadGeneration) unawaited(_load());
+    });
+  }
+
+  Future<void> _load({bool force = false}) async {
+    final connection = _connection;
+    if (connection == null || _loadInProgress) return;
+    final (controller, catalog, initialId) = connection;
+    _loadInProgress = true;
+    final generation = _loadGeneration;
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+
+    try {
+      await controller.load(catalog.audio, initialId: initialId, force: force);
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loading = false;
+        _loadInProgress = false;
+      });
+    } on Object catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loadError = error;
+        _loading = false;
+        _loadInProgress = false;
+      });
+    }
+  }
+
+  List<Widget> _content(BuildContext context, MediaAudioController controller) {
+    if (_loading) {
+      return [LoadingStateView(label: context.tr('common.loading'))];
+    }
+    if (_loadError != null) {
+      return [
+        ErrorStateView(
+          title: context.tr('common.error_title'),
+          message: context.tr('media.audio.load_failed'),
+          retryLabel: context.tr('common.retry'),
+          onRetry: () => _load(force: true),
+        ),
+      ];
+    }
+
+    return [
+      StreamBuilder<PlaybackState>(
+        stream: controller.playbackStateStream,
+        initialData: controller.playbackStateValue,
+        builder: (context, playbackSnapshot) => StreamBuilder<MediaItem?>(
+          stream: controller.mediaItemStream,
+          initialData: controller.mediaItemValue,
+          builder: (context, itemSnapshot) => _player(
+            context,
+            controller,
+            playbackSnapshot.data!,
+            itemSnapshot.data,
+          ),
+        ),
+      ),
+      Text(
+        context.tr('media.audio.queue'),
+        style: FTheme.of(context).typography.body.lg,
+      ),
+      StreamBuilder<List<MediaItem>>(
+        stream: controller.queueStream,
+        initialData: controller.queueValue,
+        builder: (context, snapshot) => FItemGroup(
+          divider: .indented,
+          children: [
+            for (var index = 0; index < snapshot.data!.length; index++)
+              FItem(
+                key: ValueKey('audio-queue-$index'),
+                prefix: Icon(
+                  controller.isLive(snapshot.data![index])
+                      ? FLucideIcons.radio
+                      : FLucideIcons.music,
+                ),
+                title: Text(snapshot.data![index].title),
+                subtitle: Text(snapshot.data![index].artist ?? ''),
+                suffix:
+                    controller.mediaItemValue?.id == snapshot.data![index].id
+                    ? const Icon(FLucideIcons.volume2)
+                    : const Icon(FLucideIcons.chevronRight),
+                onPress: () async {
+                  final generation = _loadGeneration;
+                  await controller.skipToQueueItem(index);
+                  if (mounted &&
+                      _connection != null &&
+                      generation == _loadGeneration) {
+                    await controller.play();
+                  }
+                },
+              ),
+          ],
+        ),
+      ),
+    ];
   }
 
   Widget _player(
     BuildContext context,
-    MediaAudioHandler handler,
+    MediaAudioController handler,
     PlaybackState state,
     MediaItem? item,
   ) => Column(
@@ -147,12 +234,12 @@ class _AudioPageState extends ConsumerState<AudioPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
-            Text(state.errorMessage ?? '播放失败'),
+            Text(context.tr('media.audio.playback_failed')),
             FButton(
               key: const ValueKey('audio-retry'),
               variant: .outline,
               mainAxisSize: MainAxisSize.min,
-              onPress: _load,
+              onPress: () => _load(force: true),
               child: Text(context.tr('common.retry')),
             ),
           ],
@@ -229,4 +316,9 @@ class _AudioPageState extends ConsumerState<AudioPage> {
         ),
     ],
   );
+
+  void _reviewPrivacy() {
+    ref.read(startupCoordinatorProvider.notifier).requestPrivacyReview();
+    context.router.root.replaceAll([StartupGateRoute(reviewPrivacy: true)]);
+  }
 }

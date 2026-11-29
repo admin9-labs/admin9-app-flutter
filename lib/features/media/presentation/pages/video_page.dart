@@ -8,11 +8,12 @@ import 'package:forui/forui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../app/routing/app_router.gr.dart';
+import '../../../../app/startup/startup_provider.dart';
 import '../../../../shared/ui/error_state_view.dart';
 import '../../../../shared/ui/responsive_page_body.dart';
 import '../../data/models/media_scenario.dart';
-import '../providers/media_scenario_provider.dart';
 import '../providers/media_audio_provider.dart';
+import '../providers/media_scenario_provider.dart';
 import '../providers/media_video_state.dart';
 
 @RoutePage()
@@ -30,6 +31,9 @@ class _VideoPageState extends ConsumerState<VideoPage>
   VideoPlayerController? _controller;
   VideoScenario? _scenario;
   Object? _error;
+  bool _scenarioUnavailable = false;
+  bool _consentRequired = false;
+  int _openGeneration = 0;
   bool _loading = true;
   bool _muted = false;
 
@@ -37,6 +41,12 @@ class _VideoPageState extends ConsumerState<VideoPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ref.listenManual(mediaScenarioCatalogProvider, (_, next) {
+      final selected = _scenario;
+      if (selected != null && next.videoById(selected.id) == null) {
+        unawaited(_open(selected.id));
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_open(widget.scenarioId));
     });
@@ -60,19 +70,35 @@ class _VideoPageState extends ConsumerState<VideoPage>
   }
 
   Future<void> _open(String id) async {
-    final catalog = ref.read(mediaScenarioRepositoryProvider).load();
+    final generation = ++_openGeneration;
+    final catalog = ref.read(mediaScenarioCatalogProvider);
     final scenario = catalog.videoById(id);
+    final previous = _controller;
+    _controller = null;
+    previous?.removeListener(_refresh);
+    _scenario = scenario;
     if (scenario == null) {
       setState(() {
-        _scenario = null;
         _error = StateError('Unknown video scenario: $id');
+        _scenarioUnavailable = true;
+        _consentRequired =
+            ref
+                .read(mediaScenarioRepositoryProvider)
+                .load()
+                .videoById(id)
+                ?.access ==
+            MediaScenarioAccess.full;
         _loading = false;
       });
+      await previous?.dispose();
       return;
     }
-    final previous = _controller;
-    previous?.removeListener(_refresh);
     await previous?.dispose();
+    if (!mounted ||
+        generation != _openGeneration ||
+        ref.read(mediaScenarioCatalogProvider).videoById(id) == null) {
+      return;
+    }
     final controller = switch (scenario.kind) {
       VideoScenarioKind.local => VideoPlayerController.asset(scenario.location),
       VideoScenarioKind.networkMp4 => VideoPlayerController.networkUrl(
@@ -89,11 +115,14 @@ class _VideoPageState extends ConsumerState<VideoPage>
       _scenario = scenario;
       _controller = controller;
       _error = null;
+      _scenarioUnavailable = false;
+      _consentRequired = false;
       _loading = true;
       _muted = false;
     });
     try {
       await controller.initialize();
+      if (!mounted || controller != _controller) return;
       await controller.setLooping(false);
       if (!mounted || controller != _controller) return;
       setState(() => _loading = false);
@@ -113,7 +142,7 @@ class _VideoPageState extends ConsumerState<VideoPage>
   @override
   Widget build(BuildContext context) {
     final scenario = _scenario;
-    final catalog = ref.watch(mediaScenarioRepositoryProvider).load();
+    final catalog = ref.watch(mediaScenarioCatalogProvider);
     return FScaffold(
       childPad: false,
       header: FHeader.nested(
@@ -124,10 +153,28 @@ class _VideoPageState extends ConsumerState<VideoPage>
         children: [
           if (_error != null)
             ErrorStateView(
-              title: context.tr('media.video.load_failed_title'),
-              message: context.tr('media.video.load_failed_message'),
-              retryLabel: context.tr('common.retry'),
-              onRetry: () => _open(scenario?.id ?? widget.scenarioId),
+              title: context.tr(
+                _consentRequired
+                    ? 'media.consent_required_title'
+                    : _scenarioUnavailable
+                    ? 'media.scenario_unavailable_title'
+                    : 'media.video.load_failed_title',
+              ),
+              message: context.tr(
+                _consentRequired
+                    ? 'media.consent_required_message'
+                    : _scenarioUnavailable
+                    ? 'media.scenario_unavailable_message'
+                    : 'media.video.load_failed_message',
+              ),
+              retryLabel: _consentRequired
+                  ? context.tr('home.enable_full')
+                  : context.tr('common.retry'),
+              onRetry: _consentRequired
+                  ? _reviewPrivacy
+                  : _scenarioUnavailable
+                  ? null
+                  : () => _open(scenario?.id ?? widget.scenarioId),
             )
           else if (_loading || _controller?.value.isInitialized != true)
             const SizedBox(
@@ -216,10 +263,7 @@ class _VideoPageState extends ConsumerState<VideoPage>
               semanticsLabel: value.isPlaying ? '暂停视频' : '播放视频',
               onPress: value.isPlaying
                   ? controller.pause
-                  : () async {
-                      await ref.read(mediaAudioHandlerProvider).pause();
-                      await controller.play();
-                    },
+                  : () => _play(controller),
               child: Icon(
                 value.isPlaying ? FLucideIcons.pause : FLucideIcons.play,
               ),
@@ -268,6 +312,23 @@ class _VideoPageState extends ConsumerState<VideoPage>
           ),
       ],
     );
+  }
+
+  Future<void> _play(VideoPlayerController controller) async {
+    if (ref.exists(mediaAudioControllerProvider)) {
+      await ref.read(mediaAudioControllerProvider).value?.pause();
+    }
+    if (mounted &&
+        identical(controller, _controller) &&
+        ref.read(mediaScenarioCatalogProvider).videoById(_scenario?.id ?? '') !=
+            null) {
+      await controller.play();
+    }
+  }
+
+  void _reviewPrivacy() {
+    ref.read(startupCoordinatorProvider.notifier).requestPrivacyReview();
+    context.router.root.replaceAll([StartupGateRoute(reviewPrivacy: true)]);
   }
 }
 

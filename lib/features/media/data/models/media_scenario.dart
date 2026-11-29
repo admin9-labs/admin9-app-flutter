@@ -30,6 +30,8 @@ final class ArticleScenario {
 
 enum VideoScenarioKind { local, networkMp4, hlsVod, hlsLive }
 
+enum MediaScenarioAccess { limited, full }
+
 final class VideoScenario {
   const VideoScenario({
     required this.id,
@@ -37,6 +39,7 @@ final class VideoScenario {
     required this.description,
     required this.kind,
     required this.location,
+    required this.access,
   });
 
   final String id;
@@ -44,6 +47,7 @@ final class VideoScenario {
   final String description;
   final VideoScenarioKind kind;
   final String location;
+  final MediaScenarioAccess access;
 
   bool get isLive => kind == VideoScenarioKind.hlsLive;
 }
@@ -57,6 +61,7 @@ final class AudioScenario {
     required this.artist,
     required this.kind,
     required this.location,
+    required this.access,
   });
 
   final String id;
@@ -64,6 +69,7 @@ final class AudioScenario {
   final String artist;
   final AudioScenarioKind kind;
   final String location;
+  final MediaScenarioAccess access;
 
   bool get isLive => kind == AudioScenarioKind.live;
 }
@@ -91,5 +97,18 @@ final class MediaCatalog {
       if (scenario.id == id) return scenario;
     }
     return null;
+  }
+
+  MediaCatalog visibleFor({required bool fullAccess}) {
+    if (fullAccess) return this;
+    return MediaCatalog(
+      article: article,
+      videos: videos
+          .where((scenario) => scenario.access == MediaScenarioAccess.limited)
+          .toList(growable: false),
+      audio: audio
+          .where((scenario) => scenario.access == MediaScenarioAccess.limited)
+          .toList(growable: false),
+    );
   }
 }

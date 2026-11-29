@@ -44,6 +44,23 @@ void main() {
         Uri.parse(catalog.audioById('live-audio')!.location).scheme,
         'https',
       );
+
+      final limited = catalog.visibleFor(fullAccess: false);
+      expect(limited.videos.map((scenario) => scenario.id), ['local']);
+      expect(limited.audio.map((scenario) => scenario.id), ['local-audio']);
+      expect(
+        limited.videos.every(
+          (scenario) => scenario.access == MediaScenarioAccess.limited,
+        ),
+        isTrue,
+      );
+      expect(
+        limited.audio.every(
+          (scenario) => scenario.access == MediaScenarioAccess.limited,
+        ),
+        isTrue,
+      );
+      expect(catalog.visibleFor(fullAccess: true), same(catalog));
     },
   );
 }

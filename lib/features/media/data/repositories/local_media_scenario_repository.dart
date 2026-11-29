@@ -40,6 +40,7 @@ final class LocalMediaScenarioRepository implements MediaScenarioRepository {
         description: '仓库内 H.264/AAC MP4，用于确定性播放与生命周期验证。',
         kind: VideoScenarioKind.local,
         location: 'assets/media/admin9_video_fixture.mp4',
+        access: MediaScenarioAccess.limited,
       ),
       VideoScenario(
         id: 'network-mp4',
@@ -47,6 +48,7 @@ final class LocalMediaScenarioRepository implements MediaScenarioRepository {
         description: 'Flutter 官方公开测试视频。',
         kind: VideoScenarioKind.networkMp4,
         location: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+        access: MediaScenarioAccess.full,
       ),
       VideoScenario(
         id: 'hls-vod',
@@ -54,6 +56,7 @@ final class LocalMediaScenarioRepository implements MediaScenarioRepository {
         description: 'Apple HLS 示例点播清单。',
         kind: VideoScenarioKind.hlsVod,
         location: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8',
+        access: MediaScenarioAccess.full,
       ),
       VideoScenario(
         id: 'hls-live',
@@ -61,6 +64,7 @@ final class LocalMediaScenarioRepository implements MediaScenarioRepository {
         description: 'Unified Streaming 公开直播测试源。',
         kind: VideoScenarioKind.hlsLive,
         location: 'https://demo.unified-streaming.com/k8s/live/stable/live.isml/.m3u8',
+        access: MediaScenarioAccess.full,
       ),
     ],
     audio: [
@@ -70,6 +74,7 @@ final class LocalMediaScenarioRepository implements MediaScenarioRepository {
         artist: 'Admin9 Media Fixture',
         kind: AudioScenarioKind.onDemand,
         location: 'assets/media/admin9_audio_fixture.m4a',
+        access: MediaScenarioAccess.limited,
       ),
       AudioScenario(
         id: 'live-audio',
@@ -77,6 +82,7 @@ final class LocalMediaScenarioRepository implements MediaScenarioRepository {
         artist: 'Radio Paradise',
         kind: AudioScenarioKind.live,
         location: 'https://stream.radioparadise.com/aac-320',
+        access: MediaScenarioAccess.full,
       ),
     ],
   );

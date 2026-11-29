@@ -88,6 +88,7 @@ void main() {
         final harness = _Harness(
           StartupPreferences(
             privacyConsent: PrivacyConsentRecord(
+              policyId: currentPrivacyPolicyId,
               policyVersion: currentPrivacyPolicyVersion,
               acceptedAt: DateTime.utc(2026, 9, 1),
             ),
@@ -114,6 +115,7 @@ void main() {
       final harness = _Harness(
         StartupPreferences(
           privacyConsent: PrivacyConsentRecord(
+            policyId: currentPrivacyPolicyId,
             policyVersion: currentPrivacyPolicyVersion - 1,
             acceptedAt: DateTime.utc(2026, 8, 1),
           ),
@@ -132,6 +134,47 @@ void main() {
   test('unknown external paths are discarded', () {
     expect(PendingDestination.fromPath('/unknown'), isNull);
     expect(PendingDestination.fromPath('javascript:alert(1)'), isNull);
+  });
+
+  test('another policy identity cannot enable ads or metrics with the same version', () async {
+    final metrics = _FakeMetricsSink();
+    final harness = _Harness(
+      StartupPreferences(
+        privacyConsent: PrivacyConsentRecord(
+          policyId: 'another-product/privacy-policy',
+          policyVersion: currentPrivacyPolicyVersion,
+          acceptedAt: DateTime.utc(2026, 9, 1),
+        ),
+        onboardingVersion: currentOnboardingVersion,
+      ),
+      metrics: metrics,
+      campaign: _campaign(),
+    );
+    await harness.coordinator.begin();
+    expect(harness.state.phase, StartupPhase.privacy);
+    harness.coordinator.continueLimited();
+    harness.coordinator.markHomeInteractive();
+    await harness.coordinator.refreshCampaign();
+    expect(harness.ads.loadCalls, 0);
+    expect(harness.ads.refreshCalls, 0);
+    expect(metrics.events, isEmpty);
+  });
+
+  test('a superseded preferences read cannot restore consent while awaiting a decision', () async {
+    final metrics = _FakeMetricsSink();
+    final harness = _Harness(const StartupPreferences(), metrics: metrics);
+    final firstRead = Completer<StartupPreferences>();
+    harness.preferences.pendingLoad = firstRead;
+    final firstLaunch = harness.coordinator.begin();
+    harness.preferences.pendingLoad = null;
+    await harness.coordinator.begin();
+    firstRead.complete(_completedPreferences());
+    await firstLaunch;
+    expect(harness.state.phase, StartupPhase.privacy);
+    harness.coordinator.markHomeInteractive();
+    expect(metrics.events, isEmpty);
+    await harness.coordinator.acceptPrivacy();
+    expect(harness.state.phase, StartupPhase.onboarding);
   });
 
   test('limited mode drops targets that require consent', () async {
@@ -256,6 +299,7 @@ void main() {
         StartupPreferences(
           onboardingVersion: currentOnboardingVersion,
           privacyConsent: PrivacyConsentRecord(
+            policyId: currentPrivacyPolicyId,
             policyVersion: 0,
             acceptedAt: DateTime.utc(2026),
           ),
@@ -375,9 +419,10 @@ final class _FakePreferencesRepository implements StartupPreferencesRepository {
   StartupPreferences value;
   final Object? saveError;
   final List<StartupPreferences> saved = [];
+  Completer<StartupPreferences>? pendingLoad;
 
   @override
-  Future<StartupPreferences> load() async => value;
+  Future<StartupPreferences> load() async => pendingLoad?.future ?? value;
 
   @override
   Future<void> save(StartupPreferences preferences) async {
@@ -423,6 +468,7 @@ final class _FakeAdRepository implements StartupAdRepository {
 
 StartupPreferences _completedPreferences() => StartupPreferences(
   privacyConsent: PrivacyConsentRecord(
+    policyId: currentPrivacyPolicyId,
     policyVersion: currentPrivacyPolicyVersion,
     acceptedAt: DateTime.utc(2026, 9, 1),
   ),

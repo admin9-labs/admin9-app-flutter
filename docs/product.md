@@ -59,6 +59,12 @@ or public test sources, but decoding, gestures, playback, lifecycle, background
 audio, lock-screen metadata, headset controls, and interruption behavior must be
 real. Unverified Android/iOS behavior remains `Unknown`.
 
+Limited browsing includes the bundled article, photos, video and audio.
+Streaming samples require current consent. A direct route to a restricted sample
+offers privacy review. Withdrawing consent stops restricted playback, including
+audio controlled after leaving the player page. The registered sources and
+queue behavior are documented in [Media Scenario Sources](media-sources.md).
+
 The first version excludes DRM, casting, picture-in-picture, offline download,
 media publishing, image saving, sharing, and long-press menus.
 

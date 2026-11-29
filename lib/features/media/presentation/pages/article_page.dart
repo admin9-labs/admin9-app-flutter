@@ -17,7 +17,7 @@ class ArticlePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final article = ref.watch(mediaScenarioRepositoryProvider).load().article;
+    final article = ref.watch(mediaScenarioCatalogProvider).article;
     if (article.id != scenarioId) {
       return Center(child: Text(context.tr('media.article.missing')));
     }

@@ -6,6 +6,7 @@ import 'package:forui/forui.dart';
 
 import '../../../../app/routing/app_router.gr.dart';
 import '../../../../shared/ui/responsive_page_body.dart';
+import '../../data/models/media_scenario.dart';
 import '../providers/media_scenario_provider.dart';
 
 @RoutePage()
@@ -16,7 +17,14 @@ class MediaPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final catalog = ref.watch(mediaScenarioRepositoryProvider).load();
+    final catalog = ref.watch(mediaScenarioCatalogProvider);
+    final fullAccess =
+        catalog.videos.any(
+          (scenario) => scenario.access == MediaScenarioAccess.full,
+        ) ||
+        catalog.audio.any(
+          (scenario) => scenario.access == MediaScenarioAccess.full,
+        );
     return Column(
       children: [
         if (showHeader) FHeader(title: Text(context.tr('media.title'))),
@@ -44,7 +52,13 @@ class MediaPage extends ConsumerWidget {
                     key: const ValueKey('media-open-video'),
                     prefix: const Icon(FLucideIcons.video),
                     title: Text(context.tr('media.video.title')),
-                    subtitle: Text(context.tr('media.video.description')),
+                    subtitle: Text(
+                      context.tr(
+                        fullAccess
+                            ? 'media.video.description'
+                            : 'media.video.description_limited',
+                      ),
+                    ),
                     suffix: const Icon(FLucideIcons.chevronRight),
                     onPress: () => context.pushRoute(
                       VideoRoute(scenarioId: catalog.videos.first.id),
@@ -54,7 +68,13 @@ class MediaPage extends ConsumerWidget {
                     key: const ValueKey('media-open-audio'),
                     prefix: const Icon(FLucideIcons.headphones),
                     title: Text(context.tr('media.audio.title')),
-                    subtitle: Text(context.tr('media.audio.description')),
+                    subtitle: Text(
+                      context.tr(
+                        fullAccess
+                            ? 'media.audio.description'
+                            : 'media.audio.description_limited',
+                      ),
+                    ),
                     suffix: const Icon(FLucideIcons.chevronRight),
                     onPress: () => context.pushRoute(
                       AudioRoute(scenarioId: catalog.audio.first.id),
