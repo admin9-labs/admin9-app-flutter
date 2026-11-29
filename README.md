@@ -9,7 +9,7 @@ compatibility layer for superseded APIs.
 ## Current Release
 
 The current release is
-[Admin9 App Starter v1.1.0](https://github.com/admin9-labs/admin9-app-flutter/releases/tag/v1.1.0).
+[Admin9 App Starter v2.0.0](https://github.com/admin9-labs/admin9-app-flutter/releases/tag/v2.0.0).
 The Git history contains the superseded `App*` architecture as historical
 context, not a compatibility contract for this Forui Starter. The App Starter
 release is source-only. Its GitHub CI results verify the release source; no App
