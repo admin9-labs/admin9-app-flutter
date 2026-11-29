@@ -1,1 +1,1 @@
-const admin9AppVersion = '1.1.0';
+const admin9AppVersion = '2.0.0';
