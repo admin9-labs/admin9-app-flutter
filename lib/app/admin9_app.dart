@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -123,11 +124,14 @@ class _Admin9AppState extends ConsumerState<Admin9App>
                 .toDouble();
         return FTheme(
           data: theme,
-          child: FToaster(
-            style: .delta(
-              padding: .add(EdgeInsets.only(bottom: toasterBottomOffset)),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: theme.colors.systemOverlayStyle,
+            child: FToaster(
+              style: .delta(
+                padding: .add(EdgeInsets.only(bottom: toasterBottomOffset)),
+              ),
+              child: FTooltipGroup(child: child ?? const SizedBox.shrink()),
             ),
-            child: FTooltipGroup(child: child ?? const SizedBox.shrink()),
           ),
         );
       },

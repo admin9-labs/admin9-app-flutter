@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 import 'package:video_player/video_player.dart';
@@ -104,6 +105,22 @@ class _StartupAdPageState extends State<StartupAdPage>
                 ? null
                 : () => _finish(() => widget.onAction(campaign.action)),
             child: _media(media),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.viewPaddingOf(context).top,
+            child: const IgnorePointer(
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle(
+                  statusBarColor: Color(0x00000000),
+                  statusBarIconBrightness: Brightness.light,
+                  statusBarBrightness: Brightness.dark,
+                ),
+                child: ColoredBox(color: Color(0xb3000000)),
+              ),
+            ),
           ),
           SafeArea(
             child: Padding(
