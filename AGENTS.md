@@ -48,7 +48,7 @@ reviews, and backend contract changes must preserve that authority.
 
 ## Implementation Rules
 
-- Use Flutter 3.47.2, Dart 3.13.2, `forui: ^0.27.3`,
+- Use Flutter 3.47.9, Dart 3.13.7, `forui: ^0.27.3`,
   `flutter_riverpod: ^3.4.2`, `easy_localization: ^3.0.8`, and
   `auto_route: ^11.1.0`. Commit and enforce `pubspec.lock`.
 - Keep the top-level source structure at `lib/main.dart`, `lib/app/`,
