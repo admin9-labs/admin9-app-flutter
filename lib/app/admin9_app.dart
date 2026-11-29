@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/media/presentation/providers/media_audio_provider.dart';
 import 'appearance/app_appearance_preference.dart';
 import 'appearance/app_appearance_provider.dart';
 import 'appearance/app_theme_catalog.dart';
@@ -71,6 +72,7 @@ class _Admin9AppState extends ConsumerState<Admin9App>
         unawaited(_restoreSession());
       }
     });
+    ref.watch(mediaAudioAccessCoordinatorProvider);
     final preference =
         ref.watch(appAppearanceProvider).value?.preference ??
         AppAppearancePreference.defaults;

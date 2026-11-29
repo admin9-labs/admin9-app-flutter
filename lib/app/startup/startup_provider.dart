@@ -58,6 +58,8 @@ final class StartupCoordinator extends Notifier<StartupState> {
     _backgroundedForLaunch = false;
     _campaignVisible = false;
     state = StartupState.initializing(
+      // A warm entry keeps the last consent decision until the read resolves.
+      accessMode: state.accessMode,
       launchReason: launchReason,
       pendingDestination: pendingDestination,
     );

@@ -12,6 +12,8 @@ import 'package:admin9_app_flutter/app/startup/startup_preferences.dart';
 import 'package:admin9_app_flutter/app/startup/startup_preferences_repository.dart';
 import 'package:admin9_app_flutter/app/startup/startup_provider.dart';
 import 'package:admin9_app_flutter/features/authentication/presentation/providers/authentication_provider.dart';
+import 'package:admin9_app_flutter/features/media/data/services/media_audio_controller.dart';
+import 'package:admin9_app_flutter/features/media/presentation/providers/media_audio_provider.dart';
 import 'package:admin9_app_flutter/features/startup_ad/data/repositories/startup_ad_repository.dart';
 import 'package:admin9_app_flutter/features/startup_ad/presentation/providers/startup_ad_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -29,6 +31,7 @@ Future<void> pumpTestAdmin9App(
   StartupAdRepository? startupAdRepository,
   PageConfiguration? pageConfiguration,
   Object? configurationError,
+  Future<MediaAudioController> Function()? mediaAudioControllerLoader,
   Size size = const Size(390, 844),
   double textScale = 1,
 }) async {
@@ -77,6 +80,10 @@ Future<void> pumpTestAdmin9App(
           authenticationGatewayProvider.overrideWithValue(
             const TestAuthenticationGateway(),
           ),
+          if (mediaAudioControllerLoader != null)
+            mediaAudioControllerProvider.overrideWith(
+              (ref) => mediaAudioControllerLoader(),
+            ),
         ],
         child: const Admin9App(),
       ),
