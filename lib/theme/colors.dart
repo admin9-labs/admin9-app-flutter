@@ -1,8 +1,16 @@
 part of 'theme.dart';
 
+final _lightThemeOverlay = SystemUiOverlayStyle.dark.copyWith(
+  statusBarColor: Colors.transparent,
+);
+
+final _darkThemeOverlay = SystemUiOverlayStyle.light.copyWith(
+  statusBarColor: Colors.transparent,
+);
+
 final FColors neutralLightColors = FColors(
   brightness: .light,
-  systemOverlayStyle: .dark,
+  systemOverlayStyle: _lightThemeOverlay,
   barrier: const Color(0x33000000),
   background: const Color(0xFFFFFFFF),
   foreground: const Color(0xFF0A0A0A),
@@ -22,7 +30,7 @@ final FColors neutralLightColors = FColors(
 
 final FColors neutralDarkColors = FColors(
   brightness: .dark,
-  systemOverlayStyle: .light,
+  systemOverlayStyle: _darkThemeOverlay,
   barrier: const Color(0x7A000000),
   background: const Color(0xFF0A0A0A),
   foreground: const Color(0xFFFAFAFA),
@@ -42,7 +50,7 @@ final FColors neutralDarkColors = FColors(
 
 final FColors oceanLightColors = FColors(
   brightness: .light,
-  systemOverlayStyle: .dark,
+  systemOverlayStyle: _lightThemeOverlay,
   barrier: const Color(0x33000000),
   background: const Color(0xFFFFFFFF),
   foreground: const Color(0xFF090B0C),
@@ -62,7 +70,7 @@ final FColors oceanLightColors = FColors(
 
 final FColors oceanDarkColors = FColors(
   brightness: .dark,
-  systemOverlayStyle: .light,
+  systemOverlayStyle: _darkThemeOverlay,
   barrier: const Color(0x7A000000),
   background: const Color(0xFF090B0C),
   foreground: const Color(0xFFF9FBFB),
@@ -82,7 +90,7 @@ final FColors oceanDarkColors = FColors(
 
 final FColors forestLightColors = FColors(
   brightness: .light,
-  systemOverlayStyle: .dark,
+  systemOverlayStyle: _lightThemeOverlay,
   barrier: const Color(0x33000000),
   background: const Color(0xFFFFFFFF),
   foreground: const Color(0xFF0C0C09),
@@ -102,7 +110,7 @@ final FColors forestLightColors = FColors(
 
 final FColors forestDarkColors = FColors(
   brightness: .dark,
-  systemOverlayStyle: .light,
+  systemOverlayStyle: _darkThemeOverlay,
   barrier: const Color(0x7A000000),
   background: const Color(0xFF0C0C09),
   foreground: const Color(0xFFFBFBF9),

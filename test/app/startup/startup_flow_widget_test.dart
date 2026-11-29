@@ -12,6 +12,7 @@ import 'package:admin9_app_flutter/features/settings/presentation/pages/settings
 import 'package:admin9_app_flutter/features/startup_ad/data/models/startup_ad_campaign.dart';
 import 'package:admin9_app_flutter/features/startup_ad/data/repositories/startup_ad_repository.dart';
 import 'package:admin9_app_flutter/features/startup_ad/presentation/pages/startup_ad_page.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -28,6 +29,14 @@ void main() {
 
       expect(find.byType(PrivacyPage), findsOneWidget);
       expect(find.byType(StartupAdPage), findsNothing);
+      final statusBar = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+        find.ancestor(
+          of: find.byType(PrivacyPage),
+          matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+        ),
+      );
+      expect(statusBar.value.statusBarColor, const Color(0x00000000));
+      expect(statusBar.value.statusBarIconBrightness, Brightness.dark);
 
       await tester.tap(find.byKey(const ValueKey('privacy-accept')));
       await tester.pumpAndSettle();
@@ -98,6 +107,10 @@ void main() {
   testWidgets('eligible media has an immediate skip and reaches Home', (
     tester,
   ) async {
+    const topInset = FakeViewPadding(top: 24);
+    tester.view
+      ..padding = topInset
+      ..viewPadding = topInset;
     final preferences = FakeCompletedStartupRepository();
     await pumpTestAdmin9App(
       tester,
@@ -107,6 +120,27 @@ void main() {
 
     expect(find.byType(StartupAdPage), findsOneWidget);
     expect(find.byKey(const ValueKey('startup-ad-skip')), findsOneWidget);
+    final scene = tester.binding.renderViews.single.debugLayer!;
+    final adOverlay = scene.find<SystemUiOverlayStyle>(const Offset(195, 12))!;
+    expect(adOverlay.statusBarIconBrightness, Brightness.light);
+    expect(adOverlay.statusBarBrightness, Brightness.dark);
+    expect(adOverlay.statusBarColor, const Color(0x00000000));
+    final adStatusBar = find.descendant(
+      of: find.byType(StartupAdPage),
+      matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+    );
+    expect(tester.getRect(adStatusBar), const Rect.fromLTWH(0, 0, 390, 24));
+    final scrim = tester.widget<ColoredBox>(
+      find.descendant(of: adStatusBar, matching: find.byType(ColoredBox)),
+    );
+    final worstCaseBackground = Color.alphaBlend(
+      scrim.color,
+      const Color(0xffffffff),
+    );
+    expect(
+      1.05 / (worstCaseBackground.computeLuminance() + 0.05),
+      greaterThanOrEqualTo(4.5),
+    );
     expect(
       File('assets/images/onboarding/collaborate.jpg').existsSync(),
       isTrue,
@@ -114,6 +148,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('startup-ad-skip')));
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsOneWidget);
+    final homeOverlay = tester.binding.renderViews.single.debugLayer!
+        .find<SystemUiOverlayStyle>(const Offset(195, 12))!;
+    expect(homeOverlay.statusBarIconBrightness, Brightness.dark);
+    expect(homeOverlay.statusBarColor, const Color(0x00000000));
   });
 
   testWidgets('reduced motion uses the static fallback before video starts', (
